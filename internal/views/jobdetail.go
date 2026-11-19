@@ -189,6 +189,7 @@ func (d *JobDetail) Filtering() bool { return false }
 func (d *JobDetail) Bindings() []key.Binding {
 	return []key.Binding{
 		binding("c", "c", "ckpts"),
+		binding("H", "H", "rescale history"),
 		binding("x", "x", "exceptions"),
 		binding("s", "s", "savepoint"),
 		binding("S", "S", "stop+savepoint"),
@@ -347,6 +348,14 @@ func (d *JobDetail) Update(msg tea.Msg) (Model, tea.Cmd) {
 			return d, push(NewVertexLive(d.deps, d.jid, d.name, v.ID, v.Name, v.Parallelism))
 		case "c":
 			return d, push(NewCheckpoints(d.deps, d.jid, d.name))
+		case "H":
+			if d.deps.CL == nil || !d.deps.CL.Capabilities().RescaleHistory {
+				return d, flashErrV("rescale history requires Flink 2.3+")
+			}
+			if d.job.SchedulerType != "Adaptive" {
+				return d, flashErrV("rescale history requires the AdaptiveScheduler")
+			}
+			return d, push(NewRescales(d.deps, d.jid, d.name))
 		case "x":
 			return d, push(NewExceptions(d.deps, d.jid, d.name))
 		case "s":

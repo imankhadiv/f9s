@@ -394,6 +394,20 @@ func (c *Client) Job(jid string) (model.Job, error) {
 	return v, err
 }
 
+// JobRescalesOverview is Flink 2.3 GET /jobs/:jid/rescales/overview.
+func (c *Client) JobRescalesOverview(jid string) (model.JobRescalesOverview, error) {
+	var v model.JobRescalesOverview
+	err := c.get("/jobs/"+jid+"/rescales/overview", &v)
+	return v, err
+}
+
+// JobRescaleHistory is Flink 2.3 GET /jobs/:jid/rescales/history.
+func (c *Client) JobRescaleHistory(jid string) ([]model.JobRescale, error) {
+	var v []model.JobRescale
+	err := c.get("/jobs/"+jid+"/rescales/history", &v)
+	return v, err
+}
+
 // JobPlan is GET /jobs/:jid/plan — the execution graph topology.
 func (c *Client) JobPlan(jid string) (model.Plan, error) {
 	var v struct {

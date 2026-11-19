@@ -131,6 +131,62 @@ type Job struct {
 	StatusCounts  map[string]int `json:"status-counts"`
 }
 
+// RescaleCounts is the terminal-state summary returned by Flink 2.3's
+// AdaptiveScheduler rescale-history API.
+type RescaleCounts struct {
+	Completed  int `json:"completed"`
+	Failed     int `json:"failed"`
+	Ignored    int `json:"ignored"`
+	InProgress int `json:"inProgress"`
+}
+
+// JobRescalesOverview is GET /jobs/:jid/rescales/overview.
+type JobRescalesOverview struct {
+	Counts RescaleCounts `json:"rescalesCounts"`
+}
+
+// SchedulerStateSpan is one AdaptiveScheduler phase within a rescale.
+type SchedulerStateSpan struct {
+	State                string `json:"state"`
+	EnterTimestampMillis int64  `json:"enterTimestampInMillis"`
+	LeaveTimestampMillis int64  `json:"leaveTimestampInMillis"`
+	DurationMillis       int64  `json:"durationInMillis"`
+	Exception            string `json:"stringifiedException"`
+}
+
+// RescaleSlotChange is one slot-sharing group's allocation change.
+type RescaleSlotChange struct {
+	Name          string `json:"slotSharingGroupName"`
+	PreSlots      int    `json:"preRescaleSlots"`
+	PostSlots     int    `json:"postRescaleSlots"`
+	DesiredSlots  int    `json:"desiredSlots"`
+	RequiredSlots int    `json:"minimalRequiredSlots"`
+}
+
+// RescaleVertexChange is one vertex's parallelism change.
+type RescaleVertexChange struct {
+	ID                    string `json:"jobVertexId"`
+	Name                  string `json:"jobVertexName"`
+	PreParallelism        int    `json:"preRescaleParallelism"`
+	PostParallelism       int    `json:"postRescaleParallelism"`
+	DesiredParallelism    int    `json:"desiredParallelism"`
+	SufficientParallelism int    `json:"sufficientParallelism"`
+}
+
+// JobRescale is one entry of GET /jobs/:jid/rescales/history.
+type JobRescale struct {
+	AttemptID            int                            `json:"rescaleAttemptId"`
+	UUID                 string                         `json:"rescaleUuid"`
+	StartTimestampMillis int64                          `json:"startTimestampInMillis"`
+	EndTimestampMillis   int64                          `json:"endTimestampInMillis"`
+	TerminalState        string                         `json:"terminalState"`
+	TerminatedReason     string                         `json:"terminatedReason"`
+	TriggerCause         string                         `json:"triggerCause"`
+	SchedulerStates      []SchedulerStateSpan           `json:"schedulerStates"`
+	Slots                map[string]RescaleSlotChange   `json:"slots"`
+	Vertices             map[string]RescaleVertexChange `json:"vertices"`
+}
+
 // Backpressure is GET /jobs/:jid/vertices/:vid/backpressure.
 // Older Flink emits "backpressure-level", newer "backpressureLevel".
 type Backpressure struct {

@@ -1,0 +1,81 @@
+[
+  {
+    "rescaleAttemptId": 7,
+    "rescaleUuid": "rescale-7",
+    "resourceRequirementsUuid": "requirements-7",
+    "startTimestampInMillis": 1795000000000,
+    "endTimestampInMillis": 1795000012500,
+    "terminalState": "COMPLETED",
+    "terminatedReason": "SUCCEEDED",
+    "triggerCause": "UPDATE_REQUIREMENT",
+    "schedulerStates": [
+      {
+        "state": "WAITING_FOR_RESOURCES",
+        "enterTimestampInMillis": 1795000000000,
+        "leaveTimestampInMillis": 1795000008000,
+        "durationInMillis": 8000,
+        "stringifiedException": ""
+      },
+      {
+        "state": "RESTARTING",
+        "enterTimestampInMillis": 1795000008000,
+        "leaveTimestampInMillis": 1795000012500,
+        "durationInMillis": 4500,
+        "stringifiedException": ""
+      }
+    ],
+    "slots": {
+      "default": {
+        "slotSharingGroupId": "default",
+        "slotSharingGroupName": "default",
+        "preRescaleSlots": 4,
+        "postRescaleSlots": 6,
+        "desiredSlots": 6,
+        "minimalRequiredSlots": 3
+      }
+    },
+    "vertices": {
+      "source": {
+        "jobVertexId": "source",
+        "jobVertexName": "Kafka source",
+        "slotSharingGroupId": "default",
+        "slotSharingGroupName": "default",
+        "preRescaleParallelism": 2,
+        "postRescaleParallelism": 4,
+        "desiredParallelism": 4,
+        "sufficientParallelism": 3
+      },
+      "sink": {
+        "jobVertexId": "sink",
+        "jobVertexName": "Warehouse sink",
+        "slotSharingGroupId": "default",
+        "slotSharingGroupName": "default",
+        "preRescaleParallelism": 2,
+        "postRescaleParallelism": 2,
+        "desiredParallelism": 2,
+        "sufficientParallelism": 2
+      }
+    }
+  },
+  {
+    "rescaleAttemptId": 6,
+    "rescaleUuid": "rescale-6",
+    "resourceRequirementsUuid": "requirements-6",
+    "startTimestampInMillis": 1794999000000,
+    "endTimestampInMillis": 1794999003000,
+    "terminalState": "FAILED",
+    "terminatedReason": "EXCEPTION_OCCURRED",
+    "triggerCause": "NEW_RESOURCE_AVAILABLE",
+    "schedulerStates": [
+      {
+        "state": "RESTARTING",
+        "enterTimestampInMillis": 1794999000000,
+        "leaveTimestampInMillis": 1794999003000,
+        "durationInMillis": 3000,
+        "stringifiedException": "java.lang.IllegalStateException: slot allocation failed"
+      }
+    ],
+    "slots": {},
+    "vertices": {}
+  }
+]

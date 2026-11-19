@@ -94,7 +94,9 @@ and 2.3 (built from the official 2.3 REST API spec), so f9s decodes a 2.3
 cluster's application ID, scheduler type, and job type without breaking the
 same job and cluster views on 2.1. Features introduced in 2.3
 are capability-gated from the version returned by `/overview`; unknown
-versions keep the conservative, version-neutral experience.
+versions keep the conservative, version-neutral experience. On an adaptive
+2.3 job, `H` opens the native rescale history: trigger, result, scheduler
+phases, slot movement, and per-vertex parallelism changes.
 
 ## Keybindings
 
@@ -105,6 +107,7 @@ versions keep the conservative, version-neutral experience.
 | `l` | logs, k9s-style: JobManager log from the jobs view; a TaskManager's log from the `:tm` list — `F` lists rotated files, `o` tails stdout |
 | `L` | merged job logs: tails every TaskManager running the job's subtasks, timestamp-merged with per-TM tags — kubectl-logs for a Flink job |
 | `c` | checkpoints for selected job — incremental upload size per checkpoint (DELTA), in-flight data, what a cancel would do to retained checkpoints, and the tolerable-failure budget; `enter` on a checkpoint opens the per-subtask straggler breakdown with a blocked-share heatmap; `c` compares it with the previous completed checkpoints vertex by vertex (`m` cycles size/duration/uploaded/alignment); a failed run carries its reason in a banner instead of a bare `FAILED` |
+| `H` | Flink 2.3 AdaptiveScheduler rescale history — why each rescale ran, scheduler phases and duration, slot movement, and per-vertex parallelism changes (`web.adaptive-scheduler.rescale-history.size` must be positive) |
 | `x` | exceptions for selected job |
 | `s` | trigger savepoint (prompts for target dir) |
 | `S` | stop with savepoint |
