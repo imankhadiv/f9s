@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>f9s: a terminal UI for Apache Flink</title>
 <meta name="description" content="f9s is an open-source, k9s-style terminal UI for operating self-managed Apache Flink: jobs, backpressure, checkpoints and savepoints across every cluster.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src https://formspree.io https://cloudflareinsights.com; form-action https://formspree.io; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src https://formspree.io https://cloudflareinsights.com; form-action https://formspree.io; base-uri 'none'">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#1d1d2d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f1f2f7" media="(prefers-color-scheme: light)">
@@ -53,12 +53,12 @@
 
   <section class="panel" id="safety" tabindex="-1" aria-labelledby="safety-title">
     <h2 class="panel-title" id="safety-title">Safety <span class="count">(6)</span></h2>
-    <p class="panel-lede">A tool that can cancel a production job has to be hard to misuse. These hold whether the action comes from a key press, an AI proposal or an agent.</p>
+    <p class="panel-lede">A tool that can cancel a production job has to be hard to misuse. Read-only mode and the audit trail apply to every path: key presses, AI proposals and agents.</p>
     <dl class="facts">
       <div><dt>Read-only</dt><dd><code>--read-only</code>, or <code>readOnly: true</code> on a context, disables every mutating action and keeps an <code>[RO]</code> badge on screen. Hand it to anyone on call.</dd></div>
-      <div><dt>Confirm</dt><dd>Savepoint, stop, cancel, rescale, restore and Kubernetes operator changes each ask first, naming the exact target.</dd></div>
-      <div><dt>Audit</dt><dd>Every action is written to <code>~/.local/share/f9s/audit/&lt;ctx&gt;.jsonl</code>: who, when, what, against which target, with what result.</dd></div>
-      <div><dt>Agents</dt><dd><code>f9s mcp</code> serves read tools only. Write tools need <code>--allow-writes</code>, and a read-only context refuses to start with it.</dd></div>
+      <div><dt>Confirm</dt><dd>In the terminal UI, savepoint, stop, cancel, rescale, restore and Kubernetes operator changes each ask first, naming the exact target. AI proposals go through the same prompt.</dd></div>
+      <div><dt>Audit</dt><dd>Every mutating action is written to <code>~/.local/share/f9s/audit/&lt;ctx&gt;.jsonl</code>: who, when, what, against which target, with what result.</dd></div>
+      <div><dt>Agents</dt><dd><code>f9s mcp</code> serves read tools only. Write tools need <code>--allow-writes</code> and then run without a prompt, so grant it deliberately. A read-only context refuses to start with it.</dd></div>
       <div><dt>AI</dt><dd>The model proposes and never executes. Evidence is anonymised by default, and <code class="nb">ai: { policy: deny }</code> keeps a cluster's data from ever leaving it.</dd></div>
       <div><dt>Restore</dt><dd>Restores send <code>allowNonRestoredState: false</code>, so Flink rejects a savepoint whose operators don't map instead of silently dropping that state.</dd></div>
     </dl>
@@ -67,20 +67,20 @@
   <section class="panel" id="compare" tabindex="-1" aria-labelledby="compare-title">
     <h2 class="panel-title" id="compare-title">Flink Web UI vs f9s <span class="count">(9)</span></h2>
     <p class="panel-lede">The Web UI is fine for watching one job. Operating ten, twenty or a hundred is a different job.</p>
-    <table class="compare">
-      <thead>
-        <tr><th scope="col">Task</th><th scope="col">Flink Web UI</th><th scope="col">f9s</th></tr>
+    <table class="compare" role="table">
+      <thead role="rowgroup">
+        <tr role="row"><th scope="col" role="columnheader">Task</th><th scope="col" role="columnheader">Flink Web UI</th><th scope="col" role="columnheader">f9s</th></tr>
       </thead>
-      <tbody>
-        <tr><th scope="row">Trigger a savepoint</th><td data-col="Web UI" class="no">REST or CLI only</td><td data-col="f9s" class="yes"><kbd>s</kbd>, with confirmation</td></tr>
-        <tr><th scope="row">Stop with savepoint</th><td data-col="Web UI" class="no">not offered</td><td data-col="f9s" class="yes"><kbd>S</kbd></td></tr>
-        <tr><th scope="row">Remember savepoint paths</th><td data-col="Web UI" class="no">your shell history</td><td data-col="f9s" class="yes">the ledger, with a restore picker</td></tr>
-        <tr><th scope="row">Several clusters</th><td data-col="Web UI" class="no">one UI per JobManager</td><td data-col="f9s" class="yes">fleet view and context switch</td></tr>
-        <tr><th scope="row">Which subtask is blocked</th><td data-col="Web UI" class="no">vertex level only</td><td data-col="f9s" class="yes"><kbd>e</kbd> per-subtask buffer fingerprint</td></tr>
-        <tr><th scope="row">Checkpoint history</th><td data-col="Web UI" class="no">the last 10 by default</td><td data-col="f9s" class="yes">full history view</td></tr>
-        <tr><th scope="row">Which operator slowed checkpoints</th><td data-col="Web UI" class="no">open each one, compare by eye</td><td data-col="f9s" class="yes"><kbd>c</kbd> per-vertex compare, top grower named</td></tr>
-        <tr><th scope="row">Kubernetes operator</th><td data-col="Web UI" class="no">not aware of it</td><td data-col="f9s" class="yes"><kbd>K</kbd> operator tree, drift, events, guarded changes</td></tr>
-        <tr><th scope="row">Access for AI agents</th><td data-col="Web UI" class="no">none</td><td data-col="f9s" class="yes"><code>f9s mcp</code></td></tr>
+      <tbody role="rowgroup">
+        <tr role="row"><th scope="row" role="rowheader">Trigger a savepoint</th><td role="cell" class="no">REST or CLI only</td><td role="cell" class="yes"><kbd>s</kbd>, with confirmation</td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Stop with savepoint</th><td role="cell" class="no">not offered</td><td role="cell" class="yes"><kbd>S</kbd></td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Remember savepoint paths</th><td role="cell" class="no">your shell history</td><td role="cell" class="yes">the ledger, with a restore picker</td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Several clusters</th><td role="cell" class="no">one UI per JobManager</td><td role="cell" class="yes">fleet view and context switch</td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Which subtask is blocked</th><td role="cell" class="no">vertex level only</td><td role="cell" class="yes"><kbd>e</kbd> per-subtask buffer fingerprint</td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Checkpoint history</th><td role="cell" class="no">the last 10 by default</td><td role="cell" class="yes">full history view</td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Which operator slowed checkpoints</th><td role="cell" class="no">open each one, compare by eye</td><td role="cell" class="yes"><kbd>c</kbd> per-vertex compare, top grower named</td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Kubernetes operator</th><td role="cell" class="no">not aware of it</td><td role="cell" class="yes"><kbd>K</kbd> operator tree, drift, events, guarded changes</td></tr>
+        <tr role="row"><th scope="row" role="rowheader">Access for AI agents</th><td role="cell" class="no">none</td><td role="cell" class="yes"><code>f9s mcp</code></td></tr>
       </tbody>
     </table>
   </section>
@@ -187,7 +187,7 @@
         <button class="send" type="submit">Send</button>
         <p class="form-note">Sent through Formspree to the maintainer. No mailing list.</p>
       </div>
-      <p class="form-status" id="team-status" role="status" aria-live="polite"></p>
+      <p class="form-status" id="team-status" role="status" aria-live="polite" tabindex="-1"></p>
     </form>
   </section>
 </main>
@@ -203,7 +203,7 @@
   <a href="#compare" data-key="c"><kbd>c</kbd> compare</a>
   <a href="#team" data-key="t"><kbd>t</kbd> team</a>
   <a href="https://github.com/imankhadiv/f9s" data-key="g"><kbd>g</kbd> github</a>
-  <button class="hints-toggle" id="keys-toggle" type="button" aria-pressed="true" hidden>keys on</button>
+  <button class="hints-toggle" id="keys-toggle" type="button" aria-label="Single-key shortcuts" aria-pressed="true" hidden>keys on</button>
 </nav>
 
 <script src="main.js" defer></script>
