@@ -2,6 +2,8 @@
 
 **A terminal UI for [Apache Flink®](https://flink.apache.org)** — k9s for your streaming jobs.
 
+**Website:** [f9s.tarazlabs.com](https://f9s.tarazlabs.com)
+
 Watch jobs, drill into vertices with live backpressure levels, diagnose checkpoint
 failures, and read root exceptions — without leaving the terminal or clicking
 through the Web UI.

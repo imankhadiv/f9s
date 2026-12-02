@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>f9s: a terminal UI for Apache Flink</title>
+<meta name="description" content="f9s is an open-source, k9s-style terminal UI for operating self-managed Apache Flink: jobs, backpressure, checkpoints and savepoints across every cluster.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src https://formspree.io https://cloudflareinsights.com; form-action https://formspree.io; base-uri 'none'">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#1d1d2d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f1f2f7" media="(prefers-color-scheme: light)">
+<link rel="canonical" href="https://f9s.tarazlabs.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://f9s.tarazlabs.com/">
+<meta property="og:title" content="f9s: a terminal UI for Apache Flink">
+<meta property="og:description" content="Operate self-managed Apache Flink from your terminal. Open source, Apache-2.0.">
+<meta property="og:image" content="https://f9s.tarazlabs.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#install">Skip to install</a>
+
+<header class="bar" id="top">
+  <a class="bar-name" href="#top">f9s</a>
+  <p class="bar-meta">open source <span aria-hidden="true">·</span> Apache-2.0 <span aria-hidden="true">·</span> pre-1.0</p>
+  <a class="bar-link" href="https://github.com/imankhadiv/f9s">GitHub</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Operate <span class="nb">self-managed</span> Apache&nbsp;Flink<sup>®</sup> from your terminal.</h1>
+    <p class="lede">f9s is an open-source, k9s-style terminal UI. Watch every job, find the subtask that is actually blocked, read the full checkpoint history and take savepoints, across all your clusters, over SSH, without port-forwarding a browser.</p>
+
+    <div class="install" id="install" tabindex="-1">
+      <code class="install-cmd"><span class="prompt" aria-hidden="true">$</span> brew install imankhadiv/tap/f9s</code>
+      <button class="copy" type="button" data-copy="brew install imankhadiv/tap/f9s">Copy</button>
+    </div>
+    <p class="install-alt">Or <code>go install github.com/imankhadiv/f9s/cmd/f9s@latest</code> with Go&nbsp;1.27+. Then run <code>f9s --address http://localhost:8081</code>. It talks to the JobManager REST API and the Flink Kubernetes Operator. No cluster handy? Clone the repo and <code>make chaos</code> starts a local one with jobs broken on purpose (needs Docker).</p>
+  </section>
+
+  <section class="panel panel-demo" aria-labelledby="demo-title">
+    <h2 class="panel-title" id="demo-title">Demo <span class="count">(71s)</span></h2>
+    <video class="demo" id="demo" controls muted loop playsinline preload="none" width="1104" height="528" poster="assets/demo-poster.webp" aria-label="Screen recording of f9s: jobs list, job detail, skew drill-down, execution graph, merged logs, checkpoints, TaskManagers, incident timeline and savepoint ledger.">
+      <source src="assets/demo.webm" type="video/webm">
+      <source src="assets/demo.mp4" type="video/mp4">
+    </video>
+  </section>
+
+  <section class="panel" id="safety" tabindex="-1" aria-labelledby="safety-title">
+    <h2 class="panel-title" id="safety-title">Safety <span class="count">(6)</span></h2>
+    <p class="panel-lede">A tool that can cancel a production job has to be hard to misuse. These hold whether the action comes from a key press, an AI proposal or an agent.</p>
+    <dl class="facts">
+      <div><dt>Read-only</dt><dd><code>--read-only</code>, or <code>readOnly: true</code> on a context, disables every mutating action and keeps an <code>[RO]</code> badge on screen. Hand it to anyone on call.</dd></div>
+      <div><dt>Confirm</dt><dd>Savepoint, stop, cancel, rescale, restore and Kubernetes operator changes each ask first, naming the exact target.</dd></div>
+      <div><dt>Audit</dt><dd>Every action is written to <code>~/.local/share/f9s/audit/&lt;ctx&gt;.jsonl</code>: who, when, what, against which target, with what result.</dd></div>
+      <div><dt>Agents</dt><dd><code>f9s mcp</code> serves read tools only. Write tools need <code>--allow-writes</code>, and a read-only context refuses to start with it.</dd></div>
+      <div><dt>AI</dt><dd>The model proposes and never executes. Evidence is anonymised by default, and <code class="nb">ai: { policy: deny }</code> keeps a cluster's data from ever leaving it.</dd></div>
+      <div><dt>Restore</dt><dd>Restores send <code>allowNonRestoredState: false</code>, so Flink rejects a savepoint whose operators don't map instead of silently dropping that state.</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel" id="compare" tabindex="-1" aria-labelledby="compare-title">
+    <h2 class="panel-title" id="compare-title">Flink Web UI vs f9s <span class="count">(9)</span></h2>
+    <p class="panel-lede">The Web UI is fine for watching one job. Operating ten, twenty or a hundred is a different job.</p>
+    <table class="compare">
+      <thead>
+        <tr><th scope="col">Task</th><th scope="col">Flink Web UI</th><th scope="col">f9s</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Trigger a savepoint</th><td data-col="Web UI" class="no">REST or CLI only</td><td data-col="f9s" class="yes"><kbd>s</kbd>, with confirmation</td></tr>
+        <tr><th scope="row">Stop with savepoint</th><td data-col="Web UI" class="no">not offered</td><td data-col="f9s" class="yes"><kbd>S</kbd></td></tr>
+        <tr><th scope="row">Remember savepoint paths</th><td data-col="Web UI" class="no">your shell history</td><td data-col="f9s" class="yes">the ledger, with a restore picker</td></tr>
+        <tr><th scope="row">Several clusters</th><td data-col="Web UI" class="no">one UI per JobManager</td><td data-col="f9s" class="yes">fleet view and context switch</td></tr>
+        <tr><th scope="row">Which subtask is blocked</th><td data-col="Web UI" class="no">vertex level only</td><td data-col="f9s" class="yes"><kbd>e</kbd> per-subtask buffer fingerprint</td></tr>
+        <tr><th scope="row">Checkpoint history</th><td data-col="Web UI" class="no">the last 10 by default</td><td data-col="f9s" class="yes">full history view</td></tr>
+        <tr><th scope="row">Which operator slowed checkpoints</th><td data-col="Web UI" class="no">open each one, compare by eye</td><td data-col="f9s" class="yes"><kbd>c</kbd> per-vertex compare, top grower named</td></tr>
+        <tr><th scope="row">Kubernetes operator</th><td data-col="Web UI" class="no">not aware of it</td><td data-col="f9s" class="yes"><kbd>K</kbd> operator tree, drift, events, guarded changes</td></tr>
+        <tr><th scope="row">Access for AI agents</th><td data-col="Web UI" class="no">none</td><td data-col="f9s" class="yes"><code>f9s mcp</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="feature">
+    <div class="feature-text">
+      <h2>See which job needs you</h2>
+      <p>The jobs list opens with a one-line verdict that names what is wrong. <code>:pulse</code> folds slots, throughput, backpressure, checkpoints and alerts into one panel. Press <kbd>g</kbd> on a job for the execution graph, with backpressure, busy time and skew on every operator and the bottleneck boxed in red.</p>
+    </div>
+    <div class="feature-shots">
+      <figure class="shot"><img src="assets/dashboard.webp" width="1200" height="400" loading="lazy" alt="f9s cluster pulse: slots 5 of 8, 4 jobs running, 215.9k records per second, backpressure high on one job, 33018 checkpoints completed, verdict needs attention."></figure>
+      <figure class="shot"><img src="assets/dag.webp" width="1210" height="390" loading="lazy" alt="f9s execution graph: a source at 99% backpressure feeding a Calc operator at 100% busy, boxed in red as the bottleneck, then a healthy sink."></figure>
+    </div>
+  </section>
+
+  <section class="feature feature-plain">
+    <div class="feature-text">
+      <h2>Find the savepoint you took last week</h2>
+      <p>Flink doesn't remember where savepoints went, so f9s records the path of every one it takes. The stop, fix and resume loop stays in one terminal.</p>
+    </div>
+    <dl class="keys">
+      <div><dt><kbd>s</kbd></dt><dd>Trigger a savepoint, with the target directory prefilled.</dd></div>
+      <div><dt><kbd>S</kbd></dt><dd>Stop the job with a savepoint.</dd></div>
+      <div><dt><kbd>p</kbd></dt><dd>Open the ledger: copy a path, get the restore command, or dispose. It refuses to dispose a running job's only recovery point.</dd></div>
+      <div><dt><kbd>:jars</kbd></dt><dd>Upload a jar and restore from a ledger savepoint. f9s compares the jar's plan with the savepoint first and names operators that would lose state.</dd></div>
+    </dl>
+  </section>
+
+  <section class="feature" id="ai">
+    <div class="feature-text">
+      <h2>AI that shows its evidence</h2>
+      <p><kbd>a</kbd> explains a job from a small evidence bundle and prints that evidence under the answer. <kbd>A</kbd> investigates with read-only tools, every call on screen. <kbd>@</kbd> is a chat about the job. Use your own model: Ollama on your machine, or any OpenAI-compatible or Anthropic endpoint. <code>f9s eval</code> scores that model on frozen incident scenarios before you rely on it.</p>
+    </div>
+    <div class="feature-shots">
+      <figure class="shot">
+        <img src="assets/ai-propose.webp" width="1200" height="640" loading="lazy" alt="f9s AI chat on a local Ollama model. The user asks it to savepoint and stop an unhealthy job; the model lists stop_with_savepoint under proposed actions and says nothing runs without confirmation.">
+        <figcaption>A local model proposes stop-with-savepoint. Nothing runs until you approve it.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="trio">
+    <section class="panel" aria-labelledby="cost-title">
+      <h2 class="panel-title" id="cost-title">Cost</h2>
+      <p><code>:waste</code> ranks running jobs by busy-time-weighted slot use. A job holding 4 slots at 6% busy is burning about 3.8 idle slots. Set <code>costPerSlotHour</code> and it shows idle dollars per day, per job.</p>
+    </section>
+    <section class="panel" aria-labelledby="agents-title">
+      <h2 class="panel-title" id="agents-title">Agents</h2>
+      <p>Any MCP client can read jobs, checkpoints, exceptions and f9s's own diagnosis evidence.</p>
+      <div class="install install-small">
+        <code class="install-cmd">claude mcp add f9s -- f9s mcp --context staging</code>
+        <button class="copy" type="button" data-copy="claude mcp add f9s -- f9s mcp --context staging">Copy</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="headless-title">
+      <h2 class="panel-title" id="headless-title">Headless</h2>
+      <p><code>f9s watch</code> runs the same detectors with no terminal: NDJSON events, a Prometheus endpoint, and alert sinks for Slack, PagerDuty, Alertmanager or a webhook.</p>
+    </section>
+  </div>
+
+  <section class="panel panel-team" id="team" tabindex="-1" aria-labelledby="team-title">
+    <h2 class="panel-title" id="team-title">Using f9s across a team?</h2>
+    <p class="panel-lede">f9s is a single-user tool today: the audit trail and savepoint ledger live on your machine. If your team needs them shared, or needs access control, tell me what you'd want. Every message is read by the maintainer.</p>
+
+    <p class="team-fallback" id="team-fallback">Email <a href="mailto:f9s@tarazlabs.com?subject=f9s%20for%20a%20team&amp;body=Company%3A%0AFlink%20clusters%3A%0AJobs%3A%0AWhat%20we%20need%3A%20">f9s@tarazlabs.com</a> with your company, how many Flink clusters and jobs you run, and what you need.</p>
+
+    <form class="team-form" id="team-form" method="post" hidden novalidate>
+      <div class="field">
+        <label for="tf-email">Work email</label>
+        <input id="tf-email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="tf-company">Company</label>
+        <input id="tf-company" name="company" type="text" autocomplete="organization">
+      </div>
+      <div class="field">
+        <label for="tf-clusters">Flink clusters</label>
+        <select id="tf-clusters" name="clusters">
+          <option value="">Choose</option>
+          <option>1</option><option>2 to 3</option><option>4 to 10</option><option>More than 10</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="tf-jobs">Running jobs</label>
+        <select id="tf-jobs" name="jobs">
+          <option value="">Choose</option>
+          <option>Under 20</option><option>20 to 100</option><option>100 to 500</option><option>More than 500</option>
+        </select>
+      </div>
+      <fieldset class="field field-wide">
+        <legend>What would your team need?</legend>
+        <label class="check"><input type="checkbox" name="needs" value="shared audit trail"> A shared audit trail</label>
+        <label class="check"><input type="checkbox" name="needs" value="sso and roles"> Single sign-on and role-based access</label>
+        <label class="check"><input type="checkbox" name="needs" value="approvals"> Approval before risky actions</label>
+        <label class="check"><input type="checkbox" name="needs" value="shared ledger"> A shared savepoint ledger and incident history</label>
+        <label class="check"><input type="checkbox" name="needs" value="support"> Support or onboarding</label>
+      </fieldset>
+      <div class="field field-wide">
+        <label for="tf-notes">Anything else</label>
+        <textarea id="tf-notes" name="notes" rows="3"></textarea>
+      </div>
+      <p class="trap" aria-hidden="true"><label>Leave this empty <input name="_gotcha" type="text" tabindex="-1" autocomplete="off"></label></p>
+      <div class="field field-wide form-actions">
+        <button class="send" type="submit">Send</button>
+        <p class="form-note">Sent through Formspree to the maintainer. No mailing list.</p>
+      </div>
+      <p class="form-status" id="team-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+
+<footer class="legal">
+  <p>f9s is open source under the <a href="https://github.com/imankhadiv/f9s/blob/main/LICENSE">Apache License 2.0</a>. It is pre-1.0 and built by one maintainer, so expect the UI to keep moving. <a href="https://github.com/imankhadiv/f9s#readme">Read the docs</a>, <a href="https://github.com/imankhadiv/f9s/issues">report a bug</a>, or <a href="https://github.com/imankhadiv/f9s/security/advisories/new">report a vulnerability privately</a>.</p>
+  <p>Apache Flink, Flink and the Flink logo are either registered trademarks or trademarks of The Apache Software Foundation. f9s is an independent project and is not affiliated with or endorsed by The Apache Software Foundation or the k9s project.</p>
+</footer>
+
+<nav class="hints" aria-label="Sections">
+  <a href="#install" data-key="i"><kbd>i</kbd> install</a>
+  <a href="#safety" data-key="s"><kbd>s</kbd> safety</a>
+  <a href="#compare" data-key="c"><kbd>c</kbd> compare</a>
+  <a href="#team" data-key="t"><kbd>t</kbd> team</a>
+  <a href="https://github.com/imankhadiv/f9s" data-key="g"><kbd>g</kbd> github</a>
+  <button class="hints-toggle" id="keys-toggle" type="button" aria-pressed="true" hidden>keys on</button>
+</nav>
+
+<script src="main.js" defer></script>
+</body>
+</html>
