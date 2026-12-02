@@ -1,4 +1,4 @@
-.PHONY: build test lint run snapshot playground chaos playground-down
+.PHONY: build test lint run snapshot playground chaos playground-down site
 
 build:
 	go build -o f9s ./cmd/f9s
@@ -31,3 +31,7 @@ chaos: playground
 
 playground-down:
 	docker compose -f playground/docker-compose.yml down -v
+
+# Serve the landing page (site/) at http://localhost:8000
+site:
+	python3 -m http.server -d site 8000
