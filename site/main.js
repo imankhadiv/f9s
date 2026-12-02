@@ -82,8 +82,10 @@ if (form && FORMSPREE_ID) {
       const address = email.value.trim();
       for (const el of form.querySelectorAll(".field, .trap")) el.hidden = true;
       setStatus("ok", `Sent. The maintainer will reply to ${address}.`);
+      statusEl.focus();
     } catch (err) {
-      setStatus("error", `Not sent (${err.message}). Email f9s@tarazlabs.com instead.`);
+      setStatus("error", `Not sent (${err.message}). Use the email link above instead.`);
+      fallback.hidden = false;
       send.disabled = false;
       send.textContent = "Send";
     }
@@ -107,18 +109,21 @@ if (hints && toggle) {
   let keysOn = readPref();
   const render = () => {
     toggle.setAttribute("aria-pressed", String(keysOn));
-    toggle.textContent = keysOn ? "keys on" : "keys off";
+    toggle.textContent = keysOn ? "keys on" : "keys off"; // name stays "Single-key shortcuts" via aria-label
     hints.classList.toggle("keys-off", !keysOn);
   };
   toggle.hidden = false;
   render();
   toggle.addEventListener("click", () => { keysOn = !keysOn; writePref(keysOn); render(); });
 
+  // Must match the media query in styles.css that hides the hints and the toggle.
+  const hintsHidden = matchMedia("(hover: none), (max-width: 40rem)");
+
   const targets = new Map();
   for (const link of hints.querySelectorAll("a[data-key]")) targets.set(link.dataset.key, link);
 
   document.addEventListener("keydown", (event) => {
-    if (!keysOn || event.defaultPrevented) return;
+    if (!keysOn || hintsHidden.matches || event.defaultPrevented || event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const t = event.target;
     if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(t.tagName))) return;
