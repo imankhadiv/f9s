@@ -57,7 +57,6 @@ func (s *Store) ShouldInvestigate(fingerprint string, now time.Time) bool {
 	return true
 }
 
-// Add records a completed investigation.
 // PruneRecent drops fingerprint-cooldown entries older than 2h — they can
 // no longer influence dedup and only accumulate on churny clusters.
 func (s *Store) PruneRecent(now time.Time) {
@@ -70,6 +69,7 @@ func (s *Store) PruneRecent(now time.Time) {
 	}
 }
 
+// Add records a completed investigation, keeping only the newest keepResults.
 func (s *Store) Add(r Result) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
