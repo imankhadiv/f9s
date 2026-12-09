@@ -112,6 +112,7 @@ func TestDefaultPathHonoursXDG(t *testing.T) {
 	}
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("HOME", "/home/example")
+	t.Setenv("USERPROFILE", "/home/example")
 	if got, want := DefaultPath(), filepath.Join("/home/example", ".config", "f9s", "config.yaml"); got != want {
 		t.Fatalf("DefaultPath() = %q, want %q", got, want)
 	}

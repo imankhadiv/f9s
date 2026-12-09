@@ -37,6 +37,7 @@ func TestDirHonoursXDG(t *testing.T) {
 	}
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("HOME", "/home/example")
+	t.Setenv("USERPROFILE", "/home/example")
 	if got, want := Dir(), filepath.Join("/home/example", ".config", "f9s", "runbooks"); got != want {
 		t.Fatalf("Dir() = %q, want %q", got, want)
 	}
