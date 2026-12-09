@@ -87,3 +87,32 @@ contexts:
 		t.Fatalf("round-trip lost data: %+v", reloaded)
 	}
 }
+
+func TestAnonymizeOnDefaultsToTrue(t *testing.T) {
+	f, tr := false, true
+	for _, tc := range []struct {
+		name string
+		a    AI
+		want bool
+	}{
+		{"unset", AI{}, true},
+		{"explicit true", AI{Anonymize: &tr}, true},
+		{"explicit false", AI{Anonymize: &f}, false},
+	} {
+		if got := tc.a.AnonymizeOn(); got != tc.want {
+			t.Errorf("%s: AnonymizeOn() = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestDefaultPathHonoursXDG(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", "/xdg")
+	if got, want := DefaultPath(), filepath.Join("/xdg", "f9s", "config.yaml"); got != want {
+		t.Fatalf("DefaultPath() = %q, want %q", got, want)
+	}
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("HOME", "/home/example")
+	if got, want := DefaultPath(), filepath.Join("/home/example", ".config", "f9s", "config.yaml"); got != want {
+		t.Fatalf("DefaultPath() = %q, want %q", got, want)
+	}
+}
