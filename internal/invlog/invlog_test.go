@@ -31,6 +31,7 @@ func TestDirFallsBackToHome(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	want := filepath.Join(home, ".local", "share", "f9s", "investigations")
 	if got := Dir(); got != want {
 		t.Fatalf("Dir() = %q, want %q", got, want)
