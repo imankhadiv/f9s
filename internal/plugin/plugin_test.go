@@ -3,6 +3,7 @@ package plugin
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -57,5 +58,18 @@ plugins:
 `))
 	if err == nil {
 		t.Fatal("want error for missing command")
+	}
+}
+
+func TestDefaultPathHonoursXDG(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", "/xdg")
+	if got, want := DefaultPath(), filepath.Join("/xdg", "f9s", "plugins.yaml"); got != want {
+		t.Errorf("DefaultPath = %q, want %q", got, want)
+	}
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("HOME", "/home/example")
+	t.Setenv("USERPROFILE", "/home/example")
+	if got := DefaultPath(); !strings.HasSuffix(got, filepath.Join("f9s", "plugins.yaml")) {
+		t.Errorf("DefaultPath = %q", got)
 	}
 }
