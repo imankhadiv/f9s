@@ -1,6 +1,9 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/imankhadiv/f9s/internal/config"
@@ -83,5 +86,62 @@ func TestAddressOverrideDoesNotCarryCredentials(t *testing.T) {
 	}
 	if cctx.URL != "http://someone-elses-cluster:8081" {
 		t.Errorf("URL = %q", cctx.URL)
+	}
+}
+
+// The starter config written by `f9s init` must load cleanly and resolve to
+// the documented local cluster, with every commented block staying inert.
+func TestStarterConfigLoads(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte(starterConfig), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatalf("starter config does not parse: %v", err)
+	}
+	name, ctx, err := cfg.Resolve("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != "local" || ctx.URL != "http://localhost:8081" {
+		t.Errorf("resolved %q %q, want local http://localhost:8081", name, ctx.URL)
+	}
+	if len(cfg.Contexts) != 1 {
+		t.Errorf("commented contexts leaked: %d contexts", len(cfg.Contexts))
+	}
+	if ctx.ReadOnly || ctx.KubeContext != "" || ctx.SQLGateway != "" {
+		t.Errorf("commented options must stay inert: %+v", ctx)
+	}
+}
+
+// runInit writes the starter config with owner-only permissions and never
+// overwrites an existing file.
+func TestRunInitWritesOnceAndKeepsExisting(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	path := config.DefaultPath()
+
+	runInit()
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != starterConfig {
+		t.Error("written config differs from starterConfig")
+	}
+	if runtime.GOOS != "windows" {
+		if fi, _ := os.Stat(path); fi.Mode().Perm() != 0o600 {
+			t.Errorf("mode = %v, want 0600", fi.Mode().Perm())
+		}
+	}
+
+	if err := os.WriteFile(path, []byte("refreshRate: 9\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	runInit()
+	got, _ = os.ReadFile(path)
+	if string(got) != "refreshRate: 9\n" {
+		t.Errorf("existing config was overwritten: %q", got)
 	}
 }
