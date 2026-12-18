@@ -26,16 +26,18 @@ func fixtureServer(t *testing.T, version string) (*Client, map[string]string) {
 	}
 	jid, vid, tmid := meta["jid"], meta["vid"], meta["tmid"]
 	routes := map[string]string{
-		"/overview":                                               "overview.json",
-		"/jobs/overview":                                          "jobs-overview.json",
-		"/jobs/" + jid:                                            "job.json",
-		"/jobs/" + jid + "/config":                                "job-config.json",
-		"/jobs/" + jid + "/plan":                                  "job-plan.json",
-		"/jobs/" + jid + "/checkpoints":                           "checkpoints.json",
-		"/jobs/" + jid + "/checkpoints/config":                    "checkpoint-config.json",
-		"/jobs/" + jid + "/vertices/" + vid:                       "vertex.json",
+		"/overview":                            "overview.json",
+		"/jobs/overview":                       "jobs-overview.json",
+		"/jobs/" + jid:                         "job.json",
+		"/jobs/" + jid + "/config":             "job-config.json",
+		"/jobs/" + jid + "/plan":               "job-plan.json",
+		"/jobs/" + jid + "/checkpoints":        "checkpoints.json",
+		"/jobs/" + jid + "/checkpoints/config": "checkpoint-config.json",
+		"/jobs/" + jid + "/vertices/" + vid:    "vertex.json",
 		"/jobs/" + jid + "/vertices/" + vid + "/subtasks/metrics": "subtask-metrics.json",
 		"/jobs/" + jid + "/exceptions":                            "exceptions.json",
+		"/jobs/" + jid + "/rescales/overview":                     "rescales-overview.json",
+		"/jobs/" + jid + "/rescales/history":                      "rescales-history.json",
 		"/taskmanagers":                                           "taskmanagers.json",
 		"/taskmanagers/" + tmid:                                   "taskmanager.json",
 		"/taskmanagers/" + tmid + "/logs":                         "tm-logs.json",
@@ -89,6 +91,16 @@ func TestClientAgainstRecordedVersions(t *testing.T) {
 			}
 			if version == "2.3" && (job.ApplicationID == "" || job.SchedulerType != "Adaptive" || job.JobType != "STREAMING") {
 				t.Fatalf("flink 2.3 job detail capabilities lost: %+v", job)
+			}
+			if version == "2.3" {
+				overview, err := cl.JobRescalesOverview(jid)
+				if err != nil || overview.Counts.Completed != 5 || overview.Counts.Failed != 1 {
+					t.Fatalf("flink 2.3 rescale overview: %v %+v", err, overview)
+				}
+				history, err := cl.JobRescaleHistory(jid)
+				if err != nil || len(history) != 2 || history[0].Vertices["source"].PostParallelism != 4 {
+					t.Fatalf("flink 2.3 rescale history: %v %+v", err, history)
+				}
 			}
 			jc, err := cl.JobConfig(jid)
 			if err != nil || jc.ExecutionConfig.RestartStrategy == "" {
