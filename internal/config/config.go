@@ -5,8 +5,10 @@ package config
 import (
 	"fmt"
 	"github.com/imankhadiv/f9s/internal/sink"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 )
@@ -128,10 +130,9 @@ func Load(path string) (*Config, error) {
 		cfg.Contexts = map[string]Context{"local": {URL: "http://localhost:8081"}}
 	}
 	if _, ok := cfg.Contexts[cfg.CurrentContext]; !ok {
-		for name := range cfg.Contexts {
-			cfg.CurrentContext = name
-			break
-		}
+		// Pick the alphabetically first context so the fallback is the
+		// same on every run (map iteration order is random).
+		cfg.CurrentContext = slices.Sorted(maps.Keys(cfg.Contexts))[0]
 	}
 	return cfg, nil
 }
