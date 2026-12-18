@@ -205,3 +205,27 @@ func TestSaveDefaultPathAndPerms(t *testing.T) {
 		t.Error("Save under a regular file should error")
 	}
 }
+
+// An unknown currentContext must fall back to the same context every time,
+// not to whichever key Go's map iteration happens to yield first.
+func TestLoadUnknownCurrentContextIsDeterministic(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	yaml := `currentContext: missing
+contexts:
+  zeta: {url: "http://z:8081"}
+  alpha: {url: "http://a:8081"}
+  mid: {url: "http://m:8081"}
+`
+	if err := os.WriteFile(path, []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 50; i++ {
+		cfg, err := Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.CurrentContext != "alpha" {
+			t.Fatalf("run %d: CurrentContext = %q, want %q", i, cfg.CurrentContext, "alpha")
+		}
+	}
+}
