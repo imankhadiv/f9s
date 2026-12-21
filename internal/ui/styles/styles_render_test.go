@@ -35,6 +35,33 @@ func TestTitledPanelNeverExceedsWidthOrHeight(t *testing.T) {
 	}
 }
 
+// The panel must fill its height exactly and close with a bottom border, both
+// for bodies shorter than the interior and for ones that overflow it.
+func TestTitledPanelIsExactHeightWithBottomBorder(t *testing.T) {
+	bodies := map[string]string{
+		"empty":    "",
+		"short":    "x",
+		"overflow": strings.TrimSuffix(strings.Repeat("row\n", 40), "\n"),
+		"wrapping": strings.Repeat("a long line that wraps ", 60),
+	}
+	for name, body := range bodies {
+		for _, w := range []int{3, 11, 12, 40, 100} {
+			for _, h := range []int{3, 4, 6, 20} {
+				for _, title := range []string{"", "jobs"} {
+					lines := strings.Split(TitledPanel(title, 4, "meta", body, w, h), "\n")
+					if len(lines) != h {
+						t.Errorf("%s w=%d h=%d title=%q: %d lines", name, w, h, title, len(lines))
+					}
+					last := lines[len(lines)-1]
+					if !strings.Contains(last, "╰") || !strings.Contains(last, "╯") {
+						t.Errorf("%s w=%d h=%d title=%q: last line %q is not a bottom border", name, w, h, title, last)
+					}
+				}
+			}
+		}
+	}
+}
+
 func TestTitledPanelShowsUppercasedTitleCountAndMeta(t *testing.T) {
 	out := TitledPanel("jobs", 4, "sort: name", "body", 60, 4)
 	top := strings.Split(out, "\n")[0]

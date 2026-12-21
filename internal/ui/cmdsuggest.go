@@ -20,6 +20,20 @@ type cmdSuggest struct {
 	input   string
 	matches []commandTarget
 	cursor  int
+	maxRows int // rows the screen can spare; 0 means suggestRows
+}
+
+// fit limits the dropdown to what a body of bodyH lines can spare, leaving
+// room for the overflow line and a minimal view above it.
+func (s *cmdSuggest) fit(bodyH int) {
+	s.maxRows = min(max(bodyH-4, 1), suggestRows)
+}
+
+func (s *cmdSuggest) rows() int {
+	if s.maxRows == 0 {
+		return suggestRows
+	}
+	return s.maxRows
 }
 
 // update refilters for the current input. The highlight is preserved while
@@ -81,17 +95,18 @@ func (s *cmdSuggest) selected() string {
 
 // window returns the slice of rows to draw, keeping the cursor visible.
 func (s *cmdSuggest) window() (start, end int) {
-	if len(s.matches) <= suggestRows {
+	rows := s.rows()
+	if len(s.matches) <= rows {
 		return 0, len(s.matches)
 	}
-	start = s.cursor - suggestRows + 1
+	start = s.cursor - rows + 1
 	if start < 0 {
 		start = 0
 	}
-	if start > len(s.matches)-suggestRows {
-		start = len(s.matches) - suggestRows
+	if start > len(s.matches)-rows {
+		start = len(s.matches) - rows
 	}
-	return start, start + suggestRows
+	return start, start + rows
 }
 
 // view renders the dropdown, one command per line, fitted to width.
@@ -106,7 +121,7 @@ func (s *cmdSuggest) view(width int) string {
 		}
 	}
 	start, end := s.window()
-	lines := make([]string, 0, suggestRows+1)
+	lines := make([]string, 0, s.rows()+1)
 	for i := start; i < end; i++ {
 		m := s.matches[i]
 		marker, name := "  ", styles.Dim()

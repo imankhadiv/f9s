@@ -152,14 +152,19 @@ func TitledPanel(title string, count int, right, body string, width, height int)
 	if width < 3 {
 		width = 3
 	}
-	if height < 2 {
-		height = 2
+	// Height(0) means "unset" the same way, so 3 is the smallest height too.
+	if height < 3 {
+		height = 3
 	}
 	b := lipgloss.RoundedBorder()
+	// Wrap, pad and clip the body to the interior BEFORE drawing the border:
+	// MaxHeight applies after the border, so clipping the bordered box would
+	// cut off its bottom edge.
+	body = lipgloss.NewStyle().Width(width - 2).Height(height - 2).
+		MaxHeight(height - 2).Render(body)
 	// Below a usable width, skip the title entirely — a plain rounded box.
 	if width < 12 || title == "" {
-		return lipgloss.NewStyle().Border(b).BorderForeground(dim).
-			Width(width - 2).Height(height - 2).MaxHeight(height - 2).Render(body)
+		return lipgloss.NewStyle().Border(b).BorderForeground(dim).Render(body)
 	}
 	inner := width - 2
 
@@ -197,9 +202,6 @@ func TitledPanel(title string, count int, right, body string, width, height int)
 	boxed := lipgloss.NewStyle().
 		Border(b, false, true, true, true). // top edge is the manual one above
 		BorderForeground(dim).
-		Width(inner).
-		Height(height - 2).
-		MaxHeight(height - 2).
 		Render(body)
 	return top + "\n" + boxed
 }
