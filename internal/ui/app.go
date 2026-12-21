@@ -1586,6 +1586,13 @@ func (a *App) View() string {
 	if flash != "" {
 		bodyH--
 	}
+	var sug string
+	if a.cmdMode {
+		// the dropdown takes its rows from the body, not from the header
+		a.cmdSug.fit(bodyH)
+		sug = a.cmdSug.view(a.width)
+		bodyH -= lipgloss.Height(sug)
+	}
 	var body string
 	switch {
 	case a.paletteMode:
@@ -1618,7 +1625,7 @@ func (a *App) View() string {
 		// the matching commands are listed above the prompt, so the line
 		// itself only carries the input and the key guide
 		line := head + styles.Dim().Render(fitText("   ↑↓ select · tab complete · enter run · esc cancel", a.width-lipgloss.Width(head)))
-		return out + "\n" + a.cmdSug.view(a.width) + "\n" + line
+		return out + "\n" + sug + "\n" + line
 	}
 	if !full {
 		out += "\n" + a.keyLegend(a.top().Bindings(), globalBindings())
