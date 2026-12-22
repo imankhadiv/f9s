@@ -410,6 +410,14 @@ func triageRank(state string) int {
 }
 
 func (j *Jobs) applyFilter() {
+	// a running job with an open alert is a problem too: it sorts above
+	// healthy running jobs in triage mode
+	alerting := map[string]bool{}
+	if j.deps.Sentinel != nil {
+		for _, a := range j.deps.Sentinel.OpenAlerts() {
+			alerting[a.Key.JID] = true
+		}
+	}
 	sort.SliceStable(j.all, func(a, b int) bool {
 		ja, jb := j.all[a], j.all[b]
 		switch j.sortMode {
@@ -423,6 +431,9 @@ func (j *Jobs) applyFilter() {
 			ra, rb := triageRank(ja.State), triageRank(jb.State)
 			if ra != rb {
 				return ra < rb
+			}
+			if alerting[ja.JID] != alerting[jb.JID] {
+				return alerting[ja.JID]
 			}
 			return ja.Name < jb.Name
 		}
