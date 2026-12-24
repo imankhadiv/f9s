@@ -169,3 +169,138 @@ func TestOpenAICompatExplainErrors(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestToolSchemasMarkProposalsAndRequiredParams(t *testing.T) {
+	schemas := toolSchemas(tools.New(nil, "prod"))
+	if len(schemas) == 0 {
+		t.Fatal("no schemas")
+	}
+	var cancel map[string]any
+	for _, s := range schemas {
+		if s["type"] != "function" {
+			t.Errorf("type = %v", s["type"])
+		}
+		fn := s["function"].(map[string]any)
+		if fn["name"] == "cancel_job" {
+			cancel = fn
+		}
+	}
+	if cancel == nil {
+		t.Fatal("cancel_job missing from the schema list")
+	}
+	if d, _ := cancel["description"].(string); !strings.HasPrefix(d, "[PROPOSAL") {
+		t.Errorf("mutating tool not marked as a proposal: %q", d)
+	}
+	params := cancel["parameters"].(map[string]any)
+	if req, _ := params["required"].([]string); len(req) == 0 {
+		t.Errorf("cancel_job should require a job id: %v", params["required"])
+	}
+}
+
+const openAIToolCall = `{"choices":[{"message":{"content":"","tool_calls":[{"id":"c1","function":{"name":"cancel_job","arguments":"{\"jid\":\"abc\"}"}}]}}]}`
+
+func TestOpenAICompatToolLoopQueuesMutationsNeverRuns(t *testing.T) {
+	var bodies []string
+	var n int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(b))
+		if atomic.AddInt32(&n, 1) == 1 {
+			io.WriteString(w, openAIToolCall)
+			return
+		}
+		io.WriteString(w, `{"choices":[{"message":{"content":"queued a cancel"}}]}`)
+	}))
+	defer srv.Close()
+	p := &openAICompat{name: "openai", url: srv.URL, model: "m", key: "k"}
+	var proposals []Proposal
+	var steps []string
+	// A nil client would panic if the loop ever executed the mutation.
+	out, err := p.Investigate(context.Background(), "seed", tools.New(nil, "prod"), ident,
+		func(s string) { steps = append(steps, s) },
+		func(pr Proposal) { proposals = append(proposals, pr) })
+	if err != nil || out != "queued a cancel" {
+		t.Fatalf("got %q, %v", out, err)
+	}
+	if len(proposals) != 1 || proposals[0].Tool != "cancel_job" || proposals[0].Args["jid"] != "abc" {
+		t.Errorf("proposals = %+v", proposals)
+	}
+	if len(steps) != 1 || !strings.Contains(steps[0], "cancel_job(jid=abc)") {
+		t.Errorf("steps = %v", steps)
+	}
+	if len(bodies) != 2 || !strings.Contains(bodies[1], `"role":"tool"`) || !strings.Contains(bodies[1], "QUEUED") {
+		t.Errorf("second request should echo the QUEUED tool result: %v", bodies)
+	}
+	if !strings.Contains(bodies[0], "SRE investigator") {
+		t.Errorf("Investigate should use the investigation prompt: %s", bodies[0])
+	}
+}
+
+func TestOpenAICompatAskUsesConversationalPrompt(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
+		io.WriteString(w, `{"choices":[{"message":{"content":"all good"}}]}`)
+	}))
+	defer srv.Close()
+	p := &openAICompat{name: "openai", url: srv.URL, model: "m"}
+	out, err := p.Ask(context.Background(), "is it ok?", tools.New(nil, "prod"), ident, func(string) {}, nil)
+	if err != nil || out != "all good" {
+		t.Fatalf("got %q, %v", out, err)
+	}
+	if !strings.Contains(body, "answering an operator's questions") {
+		t.Errorf("Ask should use the conversational prompt: %s", body)
+	}
+}
+
+func TestOpenAICompatToolLoopErrors(t *testing.T) {
+	run := func(handler http.HandlerFunc) error {
+		srv := httptest.NewServer(handler)
+		defer srv.Close()
+		p := &openAICompat{name: "openai", url: srv.URL, model: "m"}
+		_, err := p.Ask(context.Background(), "q", tools.New(nil, "prod"), ident, func(string) {}, nil)
+		return err
+	}
+	if err := run(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "rate limited", http.StatusTooManyRequests)
+	}); err == nil || !strings.Contains(err.Error(), "rate limited") {
+		t.Errorf("http error: %v", err)
+	}
+	if err := run(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"choices":[]}`)
+	}); err == nil || !strings.Contains(err.Error(), "bad response") {
+		t.Errorf("no choices: %v", err)
+	}
+	var n int32
+	if err := run(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&n, 1)
+		io.WriteString(w, `{"choices":[{"message":{"content":" "}}]}`)
+	}); err == nil || !strings.Contains(err.Error(), "empty responses") || n != 2 {
+		t.Errorf("empty: %v after %d calls", err, n)
+	}
+}
+
+func TestOpenAICompatToolLoopDuplicateCallsExhaustSteps(t *testing.T) {
+	srv, _ := scripted(t, `{"choices":[{"message":{"tool_calls":[{"id":"c","function":{"name":"nope","arguments":"{}"}}]}}]}`)
+	p := &openAICompat{name: "openai", url: srv.URL, model: "m"}
+	_, err := p.Investigate(context.Background(), "seed", tools.New(nil, "prod"), ident, func(string) {}, nil)
+	if err == nil || !strings.Contains(err.Error(), "repeating identical calls") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestRawCallsFallsBackToEmptyArray(t *testing.T) {
+	if got := string(rawCalls([]byte(`not json`))); got != "[]" {
+		t.Errorf("got %q", got)
+	}
+	if got := string(rawCalls([]byte(`{"choices":[{"message":{"tool_calls":[{"id":"x"}]}}]}`))); got != `[{"id":"x"}]` {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestDescribeCallSkipsEmptyArgs(t *testing.T) {
+	if got := describeCall("get_job", map[string]string{"jid": "abc", "x": ""}); got != "→ get_job(jid=abc)" {
+		t.Errorf("got %q", got)
+	}
+}
