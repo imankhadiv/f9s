@@ -1,6 +1,7 @@
 package incident
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -39,5 +40,18 @@ func TestHypothesisOf(t *testing.T) {
 	}
 	if h := HypothesisOf("\n\nplain first line"); h != "plain first line" {
 		t.Fatalf("got %q", h)
+	}
+}
+
+func TestFile_PathResolution(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", "/xdg")
+	if got, want := file("prod"), filepath.Join("/xdg", "f9s", "incidents", "prod.jsonl"); got != want {
+		t.Errorf("XDG path = %q, want %q", got, want)
+	}
+	t.Setenv("XDG_DATA_HOME", "")
+	t.Setenv("HOME", "/home/example")
+	t.Setenv("USERPROFILE", "/home/example") // os.UserHomeDir on Windows
+	if got, want := file("prod"), filepath.Join("/home/example", ".local", "share", "f9s", "incidents", "prod.jsonl"); got != want {
+		t.Errorf("HOME fallback = %q, want %q", got, want)
 	}
 }
