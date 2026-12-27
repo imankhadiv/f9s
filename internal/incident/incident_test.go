@@ -50,6 +50,7 @@ func TestFile_PathResolution(t *testing.T) {
 	}
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("HOME", "/home/example")
+	t.Setenv("USERPROFILE", "/home/example") // os.UserHomeDir on Windows
 	if got, want := file("prod"), filepath.Join("/home/example", ".local", "share", "f9s", "incidents", "prod.jsonl"); got != want {
 		t.Errorf("HOME fallback = %q, want %q", got, want)
 	}
